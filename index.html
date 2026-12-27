@@ -322,8 +322,11 @@ input::placeholder { color: var(--faint); }
               </div>
               <div class="driver-backup">
                 <span class="field-label" id="dropBackupLabel">백업 운행자</span>
-                <div class="driver-chips single" id="dropBackupChips" role="group" aria-labelledby="dropBackupLabel">
+                <div class="driver-chips" id="dropBackupChips" role="group" aria-labelledby="dropBackupLabel">
                   <button type="button" class="chip driver-chip" data-act="driver" data-driver="jeongjy" aria-pressed="false">정종영 집사</button>
+                  <button type="button" class="chip driver-chip" data-act="driver" data-driver="baek" aria-pressed="false">백승규 집사</button>
+                  <button type="button" class="chip driver-chip" data-act="driver" data-driver="jeon" aria-pressed="false">전재용 집사</button>
+                  <button type="button" class="chip driver-chip" data-act="driver" data-driver="jeongjg" aria-pressed="false">정중권 집사</button>
                 </div>
                 <details class="backup-tel" id="dropBackupTel">
                   <summary>
@@ -332,6 +335,9 @@ input::placeholder { color: var(--faint); }
                   </summary>
                   <div class="backup-tel-list">
                     <a class="backup-tel-item" href="tel:01090346150" aria-label="정종영 집사에게 전화 010-9034-6150"><span>정종영 집사</span><span class="backup-tel-num">010-9034-6150</span></a>
+                    <a class="backup-tel-item" href="tel:01084030335" aria-label="백승규 집사에게 전화 010-8403-0335"><span>백승규 집사</span><span class="backup-tel-num">010-8403-0335</span></a>
+                    <a class="backup-tel-item" href="tel:01071891538" aria-label="전재용 집사에게 전화 010-7189-1538"><span>전재용 집사</span><span class="backup-tel-num">010-7189-1538</span></a>
+                    <a class="backup-tel-item" href="tel:01022853043" aria-label="정중권 집사에게 전화 010-2285-3043"><span>정중권 집사</span><span class="backup-tel-num">010-2285-3043</span></a>
                   </div>
                 </details>
               </div>
@@ -617,9 +623,12 @@ input::placeholder { color: var(--faint); }
     { id: 'kimtk', name: '김태경 집사', tel: '010-6243-0395', role: 'backup' }
   ];
   var DROPOFF_DRIVERS = [
-    { id: 'kimtk', name: '김태경 집사', tel: '010-6243-0395', role: 'primary' },
     { id: 'yoo', name: '유원석 집사', tel: '010-4399-4063', role: 'primary' },
-    { id: 'jeongjy', name: '정종영 집사', tel: '010-9034-6150', role: 'backup' }
+    { id: 'kimtk', name: '김태경 집사', tel: '010-6243-0395', role: 'primary' },
+    { id: 'jeongjy', name: '정종영 집사', tel: '010-9034-6150', role: 'backup' },
+    { id: 'baek', name: '백승규 집사', tel: '010-8403-0335', role: 'backup' },
+    { id: 'jeon', name: '전재용 집사', tel: '010-7189-1538', role: 'backup' },
+    { id: 'jeongjg', name: '정중권 집사', tel: '010-2285-3043', role: 'backup' }
   ];
 
   var WEEK_DRIVER = { 1: 'baek', 2: 'jeon', 3: 'baek', 4: 'baek' };
