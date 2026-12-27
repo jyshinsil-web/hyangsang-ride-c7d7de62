@@ -311,8 +311,8 @@ input::placeholder { color: var(--faint); }
             </div>
             <div class="driver-group" id="dropoffDriverGroup" hidden>
               <div class="driver-chips" id="dropDriverChips" role="group" aria-labelledby="driverLabel">
-                <button type="button" class="chip driver-chip" data-act="driver" data-driver="kimtk" aria-pressed="false">김태경 집사</button>
                 <button type="button" class="chip driver-chip" data-act="driver" data-driver="yoo" aria-pressed="false">유원석 집사</button>
+                <button type="button" class="chip driver-chip" data-act="driver" data-driver="kimtk" aria-pressed="false">김태경 집사</button>
               </div>
               <div class="driver-backup">
                 <span class="field-label" id="dropBackupLabel">백업 운행자</span>
@@ -776,7 +776,7 @@ input::placeholder { color: var(--faint); }
     var specified, driverId, unavailable = null;
     if (c.id === 'dropoff') {
       specified = true;
-      driverId = week === 1 ? 'kimtk' : 'yoo';
+      driverId = 'yoo';
     } else {
       specified = week >= 1 && week <= 4;
       driverId = specified ? WEEK_DRIVER[week] : WEEK5_DRIVER_ID;
