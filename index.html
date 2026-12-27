@@ -1096,6 +1096,7 @@ input::placeholder { color: var(--faint); }
     var title = state.churchName + ' 차량 운행 안내' + (isDrop ? ' (집으로 돌아가는 길)' : ' (교회로 가는 길)');
     if (state.stage === 'done') title += ' (운행 완료)';
     lines.push(title);
+    lines.push('');
 
     if (p.activeCount === 0) {
       lines.push('※ 오늘은 탑승하실 분이 없어 차량을 운행하지 않습니다.');
@@ -1104,6 +1105,7 @@ input::placeholder { color: var(--faint); }
 
     lines.push('차량이 출발했습니다.');
     lines.push('도착하면 전화드릴 예정이오니 그 때 나오시면 되겠습니다.');
+    lines.push('');
     lines.push('오늘 운행은 ' + drv.name + '님이 해 주십니다. (' + drv.tel + ')');
     var depShown = (state.stage !== 'ready' && state.departedAt) ? state.departedAt : state.departTime;
     var depKo = koTimeHM(depShown);
@@ -1111,6 +1113,7 @@ input::placeholder { color: var(--faint); }
       lines.push(depKo + ' 출발 기준입니다.');
     }
     lines.push('오늘 타시는 분은 모두 ' + p.boardCount + '분(' + p.activeCount + '곳)입니다.');
+    lines.push('');
 
     var stops = [];
     var absentLines = [];
@@ -1124,10 +1127,14 @@ input::placeholder { color: var(--faint); }
       stops.push(h.id + '. ' + h.title + (eta ? ' — ' + eta + '쯤 도착' : ''));
     });
     if (stops.length) lines.push(stops.join('\n'));
-    if (absentLines.length) lines.push(absentLines.join('\n'));
+    if (absentLines.length) {
+      lines.push('');
+      lines.push(absentLines.join('\n'));
+    }
 
     var endEta = state.stage === 'ready' ? p.plannedEndEta : p.endEta;
     if (endEta != null) {
+      lines.push('');
       lines.push((isDrop ? '마지막 댁에는 ' : '교회에는 ') + koTime(endEta) + '쯤 도착할 예정입니다.');
     }
     return lines.join('\n');
