@@ -718,6 +718,21 @@ input::placeholder { color: var(--faint); }
     get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { sessionStorage.setItem(k, String(v)); } catch (e) {} }
   };
+  try {
+    if (/[?&]reset=1(?:&|$)/.test(window.location.search)) {
+      var rk = [];
+      for (var ri = 0; ri < localStorage.length; ri++) {
+        var rkey = localStorage.key(ri);
+        if (rkey && rkey.indexOf('ride_') === 0) rk.push(rkey);
+      }
+      for (var rj = 0; rj < rk.length; rj++) localStorage.removeItem(rk[rj]);
+      try { sessionStorage.removeItem('ride_course'); } catch (e2) {}
+      if (window.history && window.history.replaceState) {
+        var rclean = window.location.pathname + window.location.hash;
+        window.history.replaceState(null, '', rclean);
+      }
+    }
+  } catch (e) {}
 
   /* ---------- 시간·숫자 도우미 ---------- */
   function hhmm(v, fallback) {
