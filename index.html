@@ -1102,11 +1102,13 @@ input::placeholder { color: var(--faint); }
       return lines.join('\n');
     }
 
+    lines.push('차량이 출발했습니다.');
+    lines.push('도착하면 전화드리겠습니다.');
     lines.push('오늘 운행은 ' + drv.name + '님이 해 주십니다. (' + drv.tel + ')');
     var depShown = (state.stage !== 'ready' && state.departedAt) ? state.departedAt : state.departTime;
     var depKo = koTimeHM(depShown);
     if (depKo) {
-      lines.push(depKo + '에 교회에서 ' + (state.stage === 'ready' ? '출발합니다.' : '출발했습니다.'));
+      lines.push(depKo + ' 출발 기준입니다.');
     }
     lines.push('오늘 타시는 분은 모두 ' + p.boardCount + '분(' + p.activeCount + '곳)입니다.');
 
@@ -1128,7 +1130,6 @@ input::placeholder { color: var(--faint); }
     if (endEta != null) {
       lines.push((isDrop ? '마지막 댁에는 ' : '교회에는 ') + koTime(endEta) + '쯤 도착할 예정입니다.');
     }
-    lines.push('교통 상황에 따라 몇 분 정도 차이가 날 수 있습니다. 잠시 일찍 나와 기다려 주시면 감사합니다.');
     return lines.join('\n');
   }
 
