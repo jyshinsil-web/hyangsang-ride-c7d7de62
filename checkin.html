@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F6F7F9">
+<title>흥덕향상교회 차량 탑승 체크</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #000000;
+  --on-key: #FFFFFF;
+  --ok: #15803D;
+  --warn: #B45309;
+  --bad: #B91C1C;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114; --card: #1B1D22; --fill: rgb(255 255 255 / .07);
+    --text: #F4F5F7; --quiet: #B6BAC4; --faint: #7E8490;
+    --key: #F4F5F7; --on-key: #111214;
+    --ok: #4ADE80; --warn: #FBBF24; --bad: #F87171;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  font-size: 15px;
+  line-height: 1.5;
+}
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+[disabled] { opacity: .4; cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.app { min-height: 100dvh; }
+.wrap { width: 100%; max-width: 520px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
+.head { padding: 2px 4px 0; }
+.head h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.date-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 5px; }
+.date-cap { font-size: 12.5px; font-weight: 600; color: var(--quiet); }
+.date-line strong { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.conn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px; }
+.conn-label { font-size: 12px; font-weight: 700; color: var(--quiet); }
+.tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700; background: var(--fill); color: var(--quiet); line-height: 1.3; }
+.tag.ok { color: var(--ok); }
+.tag.warn { color: var(--warn); }
+.tag.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--fill); transition: transform 120ms ease-out; }
+.chip:active { transform: scale(.97); }
+.guide { margin: 14px 4px 0; font-size: 13px; font-weight: 600; color: var(--quiet); line-height: 1.5; }
+.guide b { color: var(--text); font-weight: 700; }
+.cards { display: grid; gap: 12px; margin-top: 10px; }
+.card { background: var(--card); border-radius: 20px; padding: 16px; min-width: 0; }
+.home-head { display: flex; align-items: center; gap: 8px; }
+.stop { font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+.home h2 { margin-top: 2px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; text-wrap: balance; }
+.toggle-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 8px 8px 12px; border-radius: 14px; background: var(--fill); }
+.toggle-label { font-size: 13px; font-weight: 700; line-height: 1.4; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 999px; background: var(--card); }
+.seg button { min-height: 44px; padding: 0 4px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--quiet); transition: transform 120ms ease-out; }
+.seg button:active { transform: scale(.97); }
+.seg button[aria-pressed="true"] { background: var(--key); color: var(--on-key); font-weight: 700; }
+.save-line { margin-top: 8px; padding: 0 2px; font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.4; }
+.save-line:empty { display: none; }
+.save-line.is-ok { color: var(--ok); }
+.save-line.is-err { color: var(--warn); }
+.foot { margin-top: 14px; padding: 0 6px; text-align: center; font-size: 12px; color: var(--quiet); line-height: 1.45; }
+@media (max-width: 360px) {
+  .toggle-row { grid-template-columns: 1fr; }
+  .seg { width: 100%; }
+  .seg button { min-height: 48px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wrap">
+    <header class="head">
+      <h1>흥덕향상교회 차량 탑승 체크</h1>
+      <p class="date-line"><span class="date-cap">다가오는 주일</span><strong id="sundayDate">—</strong></p>
+      <div class="conn">
+        <span class="conn-label">연결 상태</span>
+        <span class="tag dot" id="connBadge">연결 대기 중 (설정 후 자동 동기화)</span>
+        <button type="button" class="chip refresh" id="refreshBtn" data-act="refresh" hidden>새로고침</button>
+      </div>
+    </header>
+    <p class="guide">우리 가정의 <b>픽업</b>·<b>귀가</b> 탑승 여부를 눌러 주세요. 연결되면 운행자 화면에 바로 반영됩니다.</p>
+    <main class="cards" id="cards" aria-label="가정별 탑승 체크"></main>
+    <p class="foot">이 화면에는 이름 외에 주소·연락처가 표시되지 않습니다.</p>
+  </div>
+</div>
+<div class="sr-only" id="srStatus" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 실시간 연동(Google 시트 + Apps Script) ---------- */
+  /* Apps Script 웹 앱을 배포하고 나온 /exec 주소를 아래 따옴표 안에 그대로 붙여 넣으면
+     운행자 페이지(index.html)와 탑승/불참 값이 자동으로 맞춰집니다.
+     비워 두면 "연결 대기 중" 상태로, 이 화면에서 누른 값이 이 브라우저에만 표시됩니다.
+     주소 없이 시험하려면 페이지 주소 뒤에 ?api=https://script.google.com/macros/s/.../exec 를 붙여도 됩니다. */
+  var SYNC_API_URL = '';
+
+  /* 표시 이름 4곳만 (주소·동/호수·전화번호는 이 파일 어디에도 넣지 않습니다) */
+  var STOPS = [
+    { id: 1, name: '정의순 권사님' },
+    { id: 2, name: '한정섭 권사님 · 유충수 집사님' },
+    { id: 3, name: '이정석 집사님 · 이다빈' },
+    { id: 4, name: '이연우' }
+  ];
+  var COURSE_LIST = [
+    { id: 'pickup', short: '픽업', row: '픽업 (10:00 교회로)' },
+    { id: 'dropoff', short: '귀가', row: '귀가 (13:20 가정으로)' }
+  ];
+
+  function validSyncUrl(u) {
+    u = String(u === undefined || u === null ? '' : u).trim();
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u) ? u : '';
+  }
+  function queryParam(name) {
+    var search = '';
+    try { search = (window.location && window.location.search) || ''; } catch (e) { search = ''; }
+    var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(search);
+    if (!m) return '';
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return ''; }
+  }
+  var SYNC_URL = validSyncUrl(queryParam('api')) || validSyncUrl(SYNC_API_URL);
+
+  var state = {
+    pickup: { '1': 'board', '2': 'board', '3': 'board', '4': 'board' },
+    dropoff: { '1': 'board', '2': 'board', '3': 'board', '4': 'board' }
+  };
+  /* 카드별 최근 저장 안내: stopId -> { kind: 'saving'|'saved'|'error'|'preview', course, at } */
+  var cardNote = {};
+  var lastCheck = null;
+  var checkErr = false;
+  var checking = false;
+  var lastNoteText = '';
+  var sync = {
+    seq: 0,
+    dirty: {},      /* 'course:id' -> 아직 시트에 저장 확인 못 한 로컬 변경 번호 (0 이면 정리됨) */
+    pending: {},    /* 'course:id' -> 저장에 실패해서 다시 보내야 할 { seq, payload } */
+    jsonpSeq: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
+  var els = {
+    sundayDate: $('sundayDate'),
+    connBadge: $('connBadge'),
+    refreshBtn: $('refreshBtn'),
+    cards: $('cards'),
+    srStatus: $('srStatus')
+  };
+
+  /* ---------- 날짜·시간 (운행자 페이지와 같은 규칙) ---------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymdText(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  /* 기기 현재 시각 기준 다가오는 주일:
+     일요일 오후 12시 이전이면 오늘, 일요일 오후 12시 이후면 다음 주일, 월~토요일이면 이번 주 일요일 */
+  function upcomingSunday(now) {
+    var base = now || new Date();
+    var sun = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    if (base.getDay() === 0) {
+      if (base.getHours() >= 12) sun.setDate(sun.getDate() + 7);
+    } else {
+      sun.setDate(sun.getDate() + (7 - base.getDay()));
+    }
+    return sun;
+  }
+  function sundayYmd() { return ymdText(upcomingSunday(new Date())); }
+  function clockText(d) {
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function hhmmText(d) {
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function agoText(at) {
+    var sec = Math.max(0, Math.floor((new Date().getTime() - at.getTime()) / 1000));
+    if (sec < 60) return '방금 전';
+    var min = Math.floor(sec / 60);
+    if (min < 60) return min + '분 전';
+    return hhmmText(at);
+  }
+
+  /* ---------- 공지 ---------- */
+  function announce(msg) {
+    if (!els.srStatus) return;
+    els.srStatus.textContent = '';
+    setTimeout(function () { els.srStatus.textContent = msg; }, 30);
+  }
+
+  /* ---------- 화면 ---------- */
+  function stopName(id) {
+    for (var i = 0; i < STOPS.length; i++) if (STOPS[i].id === id) return STOPS[i].name;
+    return '';
+  }
+  function courseShort(id) {
+    for (var i = 0; i < COURSE_LIST.length; i++) if (COURSE_LIST[i].id === id) return COURSE_LIST[i].short;
+    return '';
+  }
+  function statusLabel(s) { return s === 'absent' ? '불참' : '탑승'; }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function saveText(stopId) {
+    var n = cardNote[stopId];
+    if (!n) return '';
+    var c = courseShort(n.course);
+    if (n.kind === 'saving') return c + ' 저장 중…';
+    if (n.kind === 'saved') return c + ' 저장됨 · ' + agoText(n.at);
+    if (n.kind === 'error') return c + ' 저장 실패 · 다시 눌러 주세요';
+    if (n.kind === 'preview') return c + ' 미리보기 · 연결 후 저장됩니다';
+    return '';
+  }
+  function saveClass(stopId) {
+    var n = cardNote[stopId];
+    if (!n) return 'save-line';
+    if (n.kind === 'saved') return 'save-line is-ok';
+    if (n.kind === 'error') return 'save-line is-err';
+    return 'save-line';
+  }
+
+  function toggleRowHtml(stop, co) {
+    var cur = state[co.id][String(stop.id)] || 'board';
+    function btn(status) {
+      return '<button type="button" data-act="set" data-course="' + co.id + '" data-stop="' + stop.id +
+        '" data-status="' + status + '" aria-pressed="' + (cur === status) + '">' + statusLabel(status) + '</button>';
+    }
+    return '<div class="toggle-row">' +
+      '<span class="toggle-label">' + co.row + '</span>' +
+      '<div class="seg" role="group" aria-label="' + esc(stop.name) + ' ' + co.short + ' 탑승 여부">' +
+      btn('board') + btn('absent') +
+      '</div>' +
+      '</div>';
+  }
+
+  function render() {
+    var html = '';
+    for (var i = 0; i < STOPS.length; i++) {
+      var s = STOPS[i];
+      html += '<article class="card home" data-home="' + s.id + '" aria-labelledby="homeName' + s.id + '">' +
+        '<div class="home-head"><span class="stop">' + s.id + '번</span></div>' +
+        '<h2 id="homeName' + s.id + '">' + esc(s.name) + '</h2>' +
+        toggleRowHtml(s, COURSE_LIST[0]) +
+        toggleRowHtml(s, COURSE_LIST[1]) +
+        '<p class="' + saveClass(s.id) + '" id="save' + s.id + '">' + esc(saveText(s.id)) + '</p>' +
+        '</article>';
+    }
+    els.cards.innerHTML = html;
+    lastNoteText = noteSignature();
+  }
+
+  function noteSignature() {
+    var parts = [];
+    for (var i = 0; i < STOPS.length; i++) parts.push(saveText(STOPS[i].id));
+    return parts.join('|');
+  }
+
+  function renderBadge() {
+    var badge = els.connBadge;
+    var btn = els.refreshBtn;
+    if (!SYNC_URL) {
+      badge.textContent = '연결 대기 중 (설정 후 자동 동기화)';
+      badge.className = 'tag dot';
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    btn.disabled = checking;
+    btn.textContent = checking ? '확인 중…' : '새로고침';
+    if (checkErr) {
+      badge.textContent = '연결 오류 · 새로고침을 눌러 주세요' + (lastCheck ? ' (마지막 확인 ' + clockText(lastCheck) + ')' : '');
+      badge.className = 'tag dot warn';
+    } else if (lastCheck) {
+      badge.textContent = '실시간 연동 중 · 마지막 확인 ' + clockText(lastCheck);
+      badge.className = 'tag dot ok';
+    } else {
+      badge.textContent = '실시간 연동 중 · 확인 중…';
+      badge.className = 'tag dot';
+    }
+  }
+
+  /* ---------- 서버 통신 ---------- */
+  function syncGet(date) {
+    var url = SYNC_URL + '?date=' + encodeURIComponent(date) + '&_=' + new Date().getTime();
+    return new Promise(function (resolve, reject) {
+      if (typeof fetch !== 'function') { syncJsonp(url, resolve, reject); return; }
+      fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.json();
+        })
+        .then(function (j) {
+          if (!j || j.ok !== true) throw new Error((j && j.error) || 'bad_response');
+          resolve(j);
+        })
+        .catch(function () { syncJsonp(url, resolve, reject); });
+    });
+  }
+
+  function syncJsonp(url, resolve, reject) {
+    var name = '__rideCheckinCb' + (++sync.jsonpSeq);
+    var script = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function () { finish(null, new Error('timeout')); }, 10000);
+    function finish(data, err) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+      if (err || !data || data.ok !== true) reject(err || new Error((data && data.error) || 'bad_response'));
+      else resolve(data);
+    }
+    window[name] = function (data) { finish(data); };
+    script.onerror = function () { finish(null, new Error('network')); };
+    script.src = url + '&callback=' + name;
+    (document.body || document.documentElement).appendChild(script);
+  }
+
+  /* 본문을 text/plain 으로 보내 CORS 사전 요청(OPTIONS)을 피한다 */
+  function syncPost(payload) {
+    return fetch(SYNC_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.ok !== true) throw new Error((j && j.error) || 'bad_response');
+      return j;
+    });
+  }
+
+  /* 서버 상태를 화면에 반영. 아직 저장 확인을 못 한 로컬 변경(dirty)은 덮어쓰지 않는다. */
+  function applyRemoteStates(res) {
+    if (!res || res.ok !== true || !res.states) return false;
+    var changed = false;
+    for (var c = 0; c < COURSE_LIST.length; c++) {
+      var cid = COURSE_LIST[c].id;
+      var src = res.states[cid] || {};
+      for (var i = 0; i < STOPS.length; i++) {
+        var id = STOPS[i].id;
+        var key = cid + ':' + id;
+        if (sync.dirty[key]) continue;
+        var st = src[String(id)];
+        if (st !== 'board' && st !== 'absent') st = 'board';
+        if (state[cid][String(id)] !== st) {
+          state[cid][String(id)] = st;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function syncSend(key) {
+    var item = sync.pending[key];
+    if (!item) return;
+    var mySeq = item.seq;
+    var stopId = Number(key.split(':')[1]);
+    var course = key.split(':')[0];
+    syncPost(item.payload).then(function (res) {
+      if (sync.dirty[key] === mySeq) {
+        sync.dirty[key] = 0;
+        if (sync.pending[key] && sync.pending[key].seq === mySeq) delete sync.pending[key];
+        cardNote[stopId] = { kind: 'saved', course: course, at: new Date() };
+      }
+      lastCheck = new Date();
+      checkErr = false;
+      applyRemoteStates(res);
+      renderBadge();
+      render();
+      announce(courseShort(course) + ' ' + statusLabel(item.payload.status) + '로 저장했습니다.');
+    }, function () {
+      if (sync.pending[key] && sync.pending[key].seq === mySeq) {
+        cardNote[stopId] = { kind: 'error', course: course, at: new Date() };
+        render();
+        announce('저장하지 못했습니다. 다시 눌러 주세요.');
+      }
+    });
+  }
+
+  function flushPending() {
+    for (var key in sync.pending) {
+      if (Object.prototype.hasOwnProperty.call(sync.pending, key)) syncSend(key);
+    }
+  }
+
+  function syncNow(manual) {
+    if (!SYNC_URL || checking) return;
+    checking = true;
+    renderBadge();
+    flushPending();
+    syncGet(sundayYmd()).then(function (res) {
+      checking = false;
+      lastCheck = new Date();
+      checkErr = false;
+      applyRemoteStates(res);
+      renderBadge();
+      render();
+      if (manual) announce('새로고침했습니다.');
+    }, function () {
+      checking = false;
+      checkErr = true;
+      renderBadge();
+      if (manual) announce('연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  /* ---------- 탑승 / 불참 선택 ---------- */
+  function setStatus(courseId, stopId, status) {
+    var okCourse = false;
+    for (var c = 0; c < COURSE_LIST.length; c++) if (COURSE_LIST[c].id === courseId) okCourse = true;
+    if (!okCourse || !(stopId === 1 || stopId === 2 || stopId === 3 || stopId === 4)) return;
+    if (status !== 'board' && status !== 'absent') return;
+
+    var key = courseId + ':' + stopId;
+    var cur = state[courseId][String(stopId)];
+    if (cur === status) {
+      /* 이미 그 값이면: 저장에 실패해 대기 중인 변경이 있을 때만 다시 보낸다 */
+      if (SYNC_URL && sync.pending[key]) {
+        cardNote[stopId] = { kind: 'saving', course: courseId, at: new Date() };
+        render();
+        syncSend(key);
+      }
+      return;
+    }
+
+    /* 1) 누르는 즉시 화면에 반영 (낙관적 UI) */
+    state[courseId][String(stopId)] = status;
+
+    if (!SYNC_URL) {
+      cardNote[stopId] = { kind: 'preview', course: courseId, at: new Date() };
+      render();
+      announce(stopName(stopId) + ' ' + courseShort(courseId) + ' ' + statusLabel(status) + ' 선택 (연결 전 미리보기)');
+      return;
+    }
+
+    cardNote[stopId] = { kind: 'saving', course: courseId, at: new Date() };
+    render();
+
+    /* 2) 서버로 전송 */
+    var mySeq = ++sync.seq;
+    sync.dirty[key] = mySeq;
+    sync.pending[key] = {
+      seq: mySeq,
+      payload: {
+        date: sundayYmd(),
+        course: courseId,
+        stop_id: stopId,
+        status: status,
+        updated_by: 'rider'
+      }
+    };
+    syncSend(key);
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', function (e) {
+    var t = (e.target && e.target.closest) ? e.target.closest('[data-act]') : null;
+    if (!t) return;
+    var act = t.dataset.act;
+    if (act === 'set') { setStatus(t.dataset.course, Number(t.dataset.stop), t.dataset.status); return; }
+    if (act === 'refresh') { syncNow(true); return; }
+  });
+
+  /* ---------- 시작 ---------- */
+  els.sundayDate.textContent = sundayYmd();
+  render();
+  renderBadge();
+  if (SYNC_URL) {
+    syncNow(false);
+    setInterval(function () {
+      if (document.hidden) return;
+      syncNow(false);
+      var sig = noteSignature();
+      if (sig !== lastNoteText) render();
+    }, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) syncNow(false);
+    });
+    window.addEventListener('focus', function () { syncNow(false); });
+  }
+})();
+</script>
+</body>
+</html>

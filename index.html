@@ -229,6 +229,12 @@ input::placeholder { color: var(--faint); }
 .ex-name { font-size: 14.5px; font-weight: 700; }
 .ex-sub { display: block; font-size: 13px; color: var(--quiet); line-height: 1.45; }
 
+/* sync */
+.sync-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.sync-info { font-size: 12.5px; font-weight: 600; color: var(--quiet); line-height: 1.45; }
+.sync-info.is-err { color: var(--warn); }
+.sync-btn { min-height: 44px; padding: 0 12px; font-size: 12.5px; background: var(--fill); }
+
 /* web footer note */
 .web-note { margin-top: 14px; padding: 0 6px; text-align: center; }
 
@@ -368,6 +374,11 @@ input::placeholder { color: var(--faint); }
             <div class="preview" id="briefPreview" hidden></div>
           </div>
 
+          <div class="sync-row" id="syncRow" hidden>
+            <span class="sync-info" id="syncInfo"></span>
+            <button type="button" class="chip sync-btn" id="syncBtn" data-act="sync-now">동기화 · 새로고침</button>
+          </div>
+
           <p class="next-line" id="nextLine" hidden></p>
 
           <div class="action-area" id="actionArea"></div>
@@ -461,7 +472,7 @@ input::placeholder { color: var(--faint); }
       </div>
     </div>
 
-    <p class="web-note cap">탑승·운행 기록은 이 브라우저에만 저장되며, 다른 사람이나 다른 기기에는 보이지 않습니다.</p>
+    <p class="web-note cap" id="webNote">탑승·운행 기록은 이 브라우저에만 저장되며, 다른 사람이나 다른 기기에는 보이지 않습니다.</p>
   </div>
 </div>
 
@@ -495,6 +506,13 @@ input::placeholder { color: var(--faint); }
 <script>
 (function () {
   'use strict';
+
+  /* ---------- 실시간 연동(Google 시트 + Apps Script) ---------- */
+  /* Apps Script 웹 앱을 배포하고 나온 /exec 주소를 아래 따옴표 안에 그대로 붙여 넣으면
+     탑승자 체크 페이지(checkin.html)와 이 운행자 페이지의 탑승/불참 값이 자동으로 맞춰집니다.
+     비워 두면 예전처럼 이 브라우저에만 저장하고, 연동 표시나 오류는 나타나지 않습니다.
+     주소를 따로 넣지 않고 시험하려면 주소 뒤에 ?api=https://script.google.com/macros/s/.../exec 를 붙여도 됩니다. */
+  var SYNC_API_URL = '';
 
   /* ---------- 기준 데이터 ---------- */
   var CHURCH_DEFAULT = {
@@ -1057,36 +1075,63 @@ input::placeholder { color: var(--faint); }
     return 'leaving';
   }
 
-  /* 운행 정보 한 번에 복사 (카톡방·운전자 공유용) */
+  /* 시각을 어르신들께 읽기 편한 한국어 12시간제로: 오전 10시, 오전 10시 25분, 오후 1시 20분, 저녁 7시 30분 */
+  function koTime(min) {
+    if (min == null || !isFinite(min)) return '';
+    var m = ((Math.round(min) % 1440) + 1440) % 1440;
+    var h24 = Math.floor(m / 60), mi = m % 60;
+    var period = h24 < 12 ? '오전' : (h24 < 18 ? '오후' : '저녁');
+    var h12 = h24 % 12;
+    if (h12 === 0) h12 = 12;
+    return period + ' ' + h12 + '시' + (mi ? ' ' + mi + '분' : '');
+  }
+  function koTimeHM(t) {
+    var m = timeToMin(t);
+    return m == null ? '' : koTime(m);
+  }
+
+  /* 운행 정보 한 번에 복사 (카톡방 공유용) — 어르신들께 읽기 편한 문장형 안내 */
   function buildBrief() {
     var p = plan;
     var drv = currentDriver();
     var lines = [];
-    var depShown = (state.stage !== 'ready' && state.departedAt) ? state.departedAt : state.departTime;
-    lines.push('[' + course.label + '] ' + state.churchName + ' 차량운행' + (state.stage === 'done' ? ' (운행 완료)' : ''));
-    lines.push('운행자: ' + drv.name + '(' + drv.tel + ')');
-    lines.push('출발: ' + depShown);
+    var isDrop = course.id === 'dropoff';
+    var title = state.churchName + ' 차량 운행 안내' + (isDrop ? ' (집으로 돌아가는 길)' : ' (교회로 가는 길)');
+    if (state.stage === 'done') title += ' (운행 완료)';
+    lines.push(title);
+
     if (p.activeCount === 0) {
-      lines.push('오늘 운행 없음 (탑승자 0명)');
+      lines.push('※ 오늘은 탑승하실 분이 없어 차량을 운행하지 않습니다.');
       return lines.join('\n');
     }
-    lines.push('탑승 ' + p.boardCount + '명 · 정차 ' + p.activeCount + '곳' + (p.absentCount > 0 ? ' · 불참 ' + p.absentCount + '곳 제외' : ''));
+
+    lines.push('오늘 운행은 ' + drv.name + '님이 해 주십니다. (' + drv.tel + ')');
+    var depShown = (state.stage !== 'ready' && state.departedAt) ? state.departedAt : state.departTime;
+    var depKo = koTimeHM(depShown);
+    if (depKo) {
+      lines.push(depKo + '에 교회에서 ' + (state.stage === 'ready' ? '출발합니다.' : '출발했습니다.'));
+    }
+    lines.push('오늘 타시는 분은 모두 ' + p.boardCount + '분(' + p.activeCount + '곳)입니다.');
+
     var stops = [];
-    var absentNames = [];
+    var absentLines = [];
     HOMES.forEach(function (h) {
       if (state.homes[h.id].status === 'absent') {
-        absentNames.push(h.no + ' ' + h.title);
+        absentLines.push('※ 오늘은 ' + h.msgNames.join(' · ') + ' 댁에는 들르지 않습니다.');
         return;
       }
       var st = p.stops[h.id];
-      var eta = st && st.eta != null ? minToTime(st.eta) : null;
-      stops.push('· ' + h.no + ' ' + h.title + (eta ? ' ' + eta : ''));
+      var eta = st && st.eta != null ? koTime(st.eta) : '';
+      stops.push(h.id + '. ' + h.title + (eta ? ' — ' + eta + '쯤 도착' : ''));
     });
-    lines.push(stops.join('\n'));
-    if (absentNames.length) lines.push('불참 ' + absentNames.length + '곳 제외: ' + absentNames.join(', '));
-    lines.push('주행 ' + durText(p.driveMin) + ' · ' + p.driveKm.toFixed(1) + ' km · 정차 여유 포함 ' + durText(p.totalWithBuffer));
+    if (stops.length) lines.push(stops.join('\n'));
+    if (absentLines.length) lines.push(absentLines.join('\n'));
+
     var endEta = state.stage === 'ready' ? p.plannedEndEta : p.endEta;
-    if (endEta != null) lines.push(course.briefEndLabel + ' ' + minToTime(endEta) + (p.estUsed ? ' (일부 추정)' : ''));
+    if (endEta != null) {
+      lines.push((isDrop ? '마지막 댁에는 ' : '교회에는 ') + koTime(endEta) + '쯤 도착할 예정입니다.');
+    }
+    lines.push('교통 상황에 따라 몇 분 정도 차이가 날 수 있습니다. 잠시 일찍 나와 기다려 주시면 감사합니다.');
     return lines.join('\n');
   }
 
@@ -1104,6 +1149,7 @@ input::placeholder { color: var(--faint); }
     statStops: $('statStops'), nextLine: $('nextLine'), actionArea: $('actionArea'), resetPanel: $('resetPanel'),
     resetPanelText: $('resetPanelText'), heroNote: $('heroNote'),
     runBrief: $('runBrief'), runBriefLine: $('runBriefLine'), copyBriefBtn: $('copyBriefBtn'), briefPreview: $('briefPreview'),
+    syncRow: $('syncRow'), syncInfo: $('syncInfo'), syncBtn: $('syncBtn'), webNote: $('webNote'),
     routeTitle: $('routeTitle'), routeSeq: $('routeSeq'), routeNote: $('routeNote'),
     homes: $('homes'),
     departInput: $('departInput'), bufferVal: $('bufferVal'), bufDec: $('bufDec'), bufInc: $('bufInc'),
@@ -1120,6 +1166,227 @@ input::placeholder { color: var(--faint); }
   function announce(msg) {
     els.srStatus.textContent = '';
     setTimeout(function () { els.srStatus.textContent = msg; }, 30);
+  }
+
+  /* ---------- 실시간 연동 (Google 시트 + Apps Script) ---------- */
+  var SYNC_URL = validSyncUrl(queryParam('api')) || validSyncUrl(SYNC_API_URL);
+  var sync = {
+    url: SYNC_URL,
+    active: !!SYNC_URL,
+    seq: 0,
+    dirty: {},      /* 'course:id' -> 아직 시트에 저장 확인 못 한 로컬 변경 번호 (0 이면 정리됨) */
+    pending: {},    /* 'course:id' -> 저장 실패로 다시 보내야 할 { seq, payload } */
+    busy: false,
+    lastOk: null,
+    lastErrAt: null,
+    failed: false,
+    jsonpSeq: 0
+  };
+
+  function validSyncUrl(u) {
+    u = String(u == null ? '' : u).trim();
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u) ? u : '';
+  }
+  function queryParam(name) {
+    var search = '';
+    try { search = (window.location && window.location.search) || ''; } catch (e) { search = ''; }
+    var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(search);
+    if (!m) return '';
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return ''; }
+  }
+  function syncKey(cid, homeId) { return cid + ':' + homeId; }
+  function syncClock(d) {
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function renderSyncNote() {
+    if (!els.webNote) return;
+    els.webNote.textContent = sync.active
+      ? '탑승·운행 기록은 이 브라우저와 연동된 구글 시트에 저장되며, 탑승자 체크 페이지와 실시간으로 맞춰집니다.'
+      : '탑승·운행 기록은 이 브라우저에만 저장되며, 다른 사람이나 다른 기기에는 보이지 않습니다.';
+  }
+
+  function renderSyncInfo() {
+    if (!sync.active || !els.syncRow) return;
+    els.syncRow.hidden = false;
+    els.syncBtn.disabled = !!sync.busy;
+    if (sync.failed) {
+      els.syncInfo.textContent = '연결 오류 · 다시 시도해 주세요' + (sync.lastOk ? ' (마지막 성공 ' + syncClock(sync.lastOk) + ')' : '');
+      els.syncInfo.className = 'sync-info is-err';
+    } else if (sync.lastOk) {
+      els.syncInfo.textContent = '실시간 연동 중 · 마지막 갱신 ' + syncClock(sync.lastOk);
+      els.syncInfo.className = 'sync-info';
+    } else {
+      els.syncInfo.textContent = '실시간 연동 중 · 확인 중…';
+      els.syncInfo.className = 'sync-info';
+    }
+  }
+
+  /* 서버 상태를 두 코스(픽업·귀가)의 탑승 여부에 반영. 아직 저장 확인을 못 한 로컬 변경은 건드리지 않는다. */
+  function applyRemoteStates(res) {
+    if (!res || res.ok !== true || !res.states || !states) return false;
+    var changed = false;
+    var ids = ['pickup', 'dropoff'];
+    for (var c = 0; c < ids.length; c++) {
+      var cid = ids[c];
+      var target = states[cid];
+      var src = res.states[cid] || {};
+      if (!target) continue;
+      for (var i = 0; i < HOME_LIST.length; i++) {
+        var hid = HOME_LIST[i].id;
+        var key = syncKey(cid, hid);
+        if (sync.dirty[key]) continue;
+        var st = src[String(hid)];
+        if (st !== 'board' && st !== 'absent') st = 'board';
+        if (target.homes[hid].status !== st) {
+          target.homes[hid].status = st;
+          ls.set(COURSES[cid].homeKey.status + hid, st);
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function syncGet(date) {
+    var url = SYNC_URL + '?date=' + encodeURIComponent(date) + '&_=' + new Date().getTime();
+    return new Promise(function (resolve, reject) {
+      if (typeof fetch !== 'function') { syncJsonp(url, resolve, reject); return; }
+      fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.json();
+        })
+        .then(function (j) {
+          if (!j || j.ok !== true) throw new Error((j && j.error) || 'bad_response');
+          resolve(j);
+        })
+        .catch(function () { syncJsonp(url, resolve, reject); });
+    });
+  }
+
+  function syncJsonp(url, resolve, reject) {
+    var name = '__rideDriverCb' + (++sync.jsonpSeq);
+    var script = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function () { finish(null, new Error('timeout')); }, 10000);
+    function finish(data, err) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+      if (err || !data || data.ok !== true) reject(err || new Error((data && data.error) || 'bad_response'));
+      else resolve(data);
+    }
+    window[name] = function (data) { finish(data); };
+    script.onerror = function () { finish(null, new Error('network')); };
+    script.src = url + '&callback=' + name;
+    (document.body || document.documentElement).appendChild(script);
+  }
+
+  /* 본문을 text/plain 으로 보내 CORS 사전 요청(OPTIONS)을 피한다 */
+  function syncPost(payload) {
+    return fetch(SYNC_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.ok !== true) throw new Error((j && j.error) || 'bad_response');
+      return j;
+    });
+  }
+
+  function syncSend(key) {
+    var item = sync.pending[key];
+    if (!item) return;
+    var mySeq = item.seq;
+    syncPost(item.payload).then(function (res) {
+      if (sync.dirty[key] === mySeq) {
+        sync.dirty[key] = 0;
+        if (sync.pending[key] && sync.pending[key].seq === mySeq) delete sync.pending[key];
+      }
+      sync.lastOk = new Date();
+      sync.lastErrAt = null;
+      sync.failed = false;
+      var changed = applyRemoteStates(res);
+      renderSyncInfo();
+      if (changed) render();
+    }, function () {
+      sync.lastErrAt = new Date();
+      sync.failed = true;
+      renderSyncInfo();
+      announce('시트에 저장하지 못했습니다. 동기화 버튼을 눌러 다시 시도해 주세요.');
+    });
+  }
+
+  function syncFlushPending() {
+    for (var key in sync.pending) {
+      if (Object.prototype.hasOwnProperty.call(sync.pending, key)) syncSend(key);
+    }
+  }
+
+  function syncPushStatus(cid, homeId, status) {
+    if (!sync.active) return;
+    var key = syncKey(cid, homeId);
+    var mySeq = ++sync.seq;
+    sync.dirty[key] = mySeq;
+    sync.pending[key] = {
+      seq: mySeq,
+      payload: {
+        date: ymdText(upcomingSunday(new Date())),
+        course: cid,
+        stop_id: homeId,
+        status: status,
+        updated_by: 'driver'
+      }
+    };
+    syncSend(key);
+  }
+
+  function syncNow(manual) {
+    if (!sync.active || sync.busy) return;
+    sync.busy = true;
+    renderSyncInfo();
+    syncFlushPending();
+    var date = ymdText(upcomingSunday(new Date()));
+    syncGet(date).then(function (res) {
+      sync.busy = false;
+      sync.lastOk = new Date();
+      sync.lastErrAt = null;
+      sync.failed = false;
+      var changed = applyRemoteStates(res);
+      renderSyncInfo();
+      if (changed) render();
+      if (manual) announce('동기화했습니다.');
+    }, function () {
+      sync.busy = false;
+      sync.lastErrAt = new Date();
+      sync.failed = true;
+      renderSyncInfo();
+      if (manual) announce('동기화하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function startSync() {
+    renderSyncNote();
+    renderSyncInfo();
+    if (!sync.active) return;
+    syncNow(false);
+    setInterval(function () {
+      if (document.hidden) return;
+      syncNow(false);
+    }, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) syncNow(false);
+    });
+    window.addEventListener('focus', function () { syncNow(false); });
+    window.addEventListener('online', function () { syncNow(false); });
   }
 
   function applyCourse(id) {
@@ -1140,7 +1407,7 @@ input::placeholder { color: var(--faint); }
     els.heroNote.textContent = course.heroNote;
     els.presetMemo.textContent = course.defaultDepart + ' 출발';
     els.presetMemo.setAttribute('data-time', course.defaultDepart);
-    els.resetPanelText.textContent = course.resetText;
+    els.resetPanelText.textContent = course.resetText + (sync.active ? ' 연동 중에는 탑승 여부를 시트 값 그대로 유지합니다.' : '');
     els.copyBriefBtn.textContent = '운행 정보 복사';
     els.departInput.value = state.departTime;
     els.briefPreview.hidden = true;
@@ -1651,9 +1918,11 @@ input::placeholder { color: var(--faint); }
   function setStatus(homeId, status) {
     var h = state.homes[homeId];
     if (!h || (status !== 'board' && status !== 'absent')) return;
+    var changed = h.status !== status;
     h.status = status;
     ls.set(course.homeKey.status + homeId, status);
     render();
+    if (changed) syncPushStatus(courseId, homeId, status);
   }
   function toggleArrive(homeId) {
     var h = state.homes[homeId];
@@ -1716,18 +1985,25 @@ input::placeholder { color: var(--faint); }
     ls.del(course.departedAtKey);
     ls.del(course.doneAtKey);
     HOMES.forEach(function (h) {
-      ls.del(hk.status + h.id);
       ls.del(hk.arrived + h.id);
       ls.del(hk.arrivedAt + h.id);
       ls.del(hk.boarded + h.id);
       ls.del(hk.boardedAt + h.id);
-      state.homes[h.id] = { status: 'board', arrived: false, arrivedAt: '', boarded: false, boardedAt: '' };
+      if (sync.active) {
+        /* 연동 중에는 탑승 여부를 시트 값 그대로 둔다 (운행 기록만 초기화) */
+        state.homes[h.id].arrived = false; state.homes[h.id].arrivedAt = '';
+        state.homes[h.id].boarded = false; state.homes[h.id].boardedAt = '';
+      } else {
+        ls.del(hk.status + h.id);
+        state.homes[h.id] = { status: 'board', arrived: false, arrivedAt: '', boarded: false, boardedAt: '' };
+      }
     });
     state.stage = 'ready';
     state.departedAt = '';
     state.doneAt = '';
     resetOpen = false;
     render();
+    if (sync.active) syncNow(false);
   }
 
   /* ---------- 이벤트 ---------- */
@@ -1758,6 +2034,7 @@ input::placeholder { color: var(--faint); }
     if (act === 'sheet-kind') { sheet.kind = t.dataset.kind; renderSheet(); return; }
     if (act === 'sheet-phone') { sheet.phoneIdx = Number(t.dataset.idx); renderSheet(); return; }
     if (act === 'copy-brief') { copyBrief(); return; }
+    if (act === 'sync-now') { syncNow(true); return; }
 
     if (act === 'copy-addr') {
       var h = null;
@@ -1859,6 +2136,7 @@ input::placeholder { color: var(--faint); }
   applyCourse(initialCourse);
   syncInputs();
   render();
+  startSync();
 })();
 </script>
 </body>
